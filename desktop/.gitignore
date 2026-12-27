@@ -1,0 +1,7 @@
+telecyber.db
+model.joblib
+metrics.json
+__pycache__/
+logs_reels.csv
+diag.txt
+*.log

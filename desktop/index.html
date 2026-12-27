@@ -1,0 +1,33 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TeleCyber Intelligence</title>
+<style>:root{color-scheme:dark;--c:#0b1a2ecc;--t:#dbeeff;--a:#19c3e6}
+body{margin:0;font:15px Bahnschrift,"Segoe UI",sans-serif;background:radial-gradient(ellipse at 50% -10%,#123a5c,#030812 70%) fixed;color:var(--t);min-height:100vh}
+body:before{content:"";position:fixed;width:150vmax;height:150vmax;left:calc(50% - 75vmax);top:calc(50% - 75vmax);background:conic-gradient(#19c3e62e,transparent 60deg),repeating-radial-gradient(circle,transparent 0 9vmax,#19c3e61c 9vmax calc(9vmax + 1px));animation:spin 9s linear infinite;pointer-events:none;z-index:-1}
+main,header,footer{max-width:1040px;margin:auto;padding:14px}header{text-align:center;padding-top:42px}
+h2{font-size:clamp(28px,6vw,58px);font-weight:300;margin:0;text-shadow:0 0 28px #19c3e6;animation:title 1.8s ease-out both}h3{font-weight:400;margin-top:0}
+section{background:var(--c);padding:18px;border:1px solid #19c3e640;border-top-color:var(--a);margin-bottom:16px;overflow:auto}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:7px;border-bottom:1px solid #19c3e626}
+button,input,select{font:inherit;padding:8px 12px;margin:3px;background:#06121f;color:var(--t);border:1px solid #19c3e666}button{background:var(--a);color:#021018;cursor:pointer}button:hover{box-shadow:0 0 18px var(--a)}
+.k{display:inline-block;margin-right:44px}.k b{font-size:44px;font-weight:300;display:block;color:var(--a)}.CRITICAL{color:#ff5a6a}.HIGH{color:#ffad33}footer{text-align:center}
+.ring{fill:none;stroke:var(--a);stroke-width:.02;transform-box:fill-box;transform-origin:center;animation:wave 2.4s ease-out infinite}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes wave{from{transform:scale(1);opacity:1}to{transform:scale(3.5);opacity:0}}@keyframes title{from{opacity:0;letter-spacing:.5em;filter:blur(8px)}}
+@media(prefers-reduced-motion:reduce){*,*:before{animation:none!important}}</style>
+<header><h2>TeleCyber Intelligence</h2><small>Mode simulation : données de test, pas un réseau réel.</small></header><main id="m"></main><footer>Created by Sabir MGALLES</footer>
+<script>
+const $=i=>document.getElementById(i),e=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+async function api(p,b){const r=await fetch('/api/'+p,b&&{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}),d=await r.json();if(!r.ok){alert(d.error);throw d}return d}
+async function start(){const s=await api('state');if(s.auth)return load();
+m.innerHTML=`<section><h3>${s.setup?'Créer le compte admin':'Connexion'}</h3><input id="em" type="email" placeholder="Email"><input id="pw" type="password" placeholder="Mot de passe (8+)"><button onclick="api('login',{email:em.value,password:pw.value}).then(load)">Entrer</button></section>`}
+const send=(p,b)=>api(p,b).then(load);
+async function load(){const {role,sites,incidents:I}=await api('data'),open=I.filter(i=>i.status!='RESOLVED');
+const k=(n,l)=>`<span class="k"><b>${n}</b>${l}</span>`;
+m.innerHTML=`<section>${k(sites.length,'Sites')}${k(open.length,'Incidents ouverts')}${k(open.filter(i=>i.severity=='CRITICAL').length,'Critiques')}</section>
+<section><h3>Incidents par type</h3>${Object.entries(I.reduce((a,i)=>(a[i.type]=(a[i.type]||0)+1,a),{})).sort((a,b)=>b[1]-a[1]).map(([t,n])=>`<div style="display:flex;gap:8px;margin:4px 0"><span style="width:110px">${e(t)}</span><div style="background:var(--a);height:16px;width:${n/I.length*70}%"></div>${n}</div>`).join('')}</section>
+<section><h3>Carte des sites</h3><svg viewBox="7 -38 5 5.2" style="height:300px;width:100%">${sites.map(s=>`<circle class="ring" cx="${+s.lon}" cy="${-s.lat}" r=".08"/><circle cx="${+s.lon}" cy="${-s.lat}" r=".08" fill="${s.status=='ACTIVE'?'#2fa36b':'#e8850c'}"/><text x="${+s.lon+.13}" y="${.06-s.lat}" font-size=".18" fill="currentColor">${e(s.name)}</text>`).join('')}</svg><small>Positions selon latitude et longitude. Vert : actif, orange : dégradé.</small></section>
+<section><button onclick="report()">Exporter le rapport CSV</button> <input placeholder="Filtrer les incidents (IP, type…)" oninput="for(const r of document.querySelectorAll('.i'))r.hidden=!r.textContent.toLowerCase().includes(this.value.toLowerCase())"><button onclick="send('simulate',{})">Simuler 10 événements</button> Importer CSV <input type="file" accept=".csv" onchange="this.files[0].text().then(csv=>send('import',{csv}))"></section>
+<section><h3>Incidents</h3><table><tr><th>Date<th>Source<th>Type<th>Sévérité<th>Action conseillée<th>Statut</tr>${I.map(i=>`<tr class="i"><td>${e(i.ts)}<td>${e(i.src)}<td>${e(i.type)}<td class="${i.severity}">${i.severity}<td>${e(i.action)}<td><select onchange="send('status',{id:${i.id},status:this.value})">${['NEW','INVESTIGATING','RESOLVED'].map(x=>`<option ${x==i.status?'selected':''}>${x}`).join('')}</select>`).join('')}</table></section>
+<section><h3>Sites</h3><table>${sites.map(s=>`<tr><td>${e(s.code)}<td>${e(s.name)}<td>${e(s.tech)}<td>${e(s.status)}<td>${s.lat}, ${s.lon}`).join('')}</table>
+${['code','name','tech','lat','lon'].map(x=>`<input id="f_${x}" placeholder="${x}" size="9">`).join('')}<button onclick="send('site',Object.fromEntries(['code','name','tech','lat','lon'].map(x=>[x,$('f_'+x).value])))">Ajouter le site</button></section>`;
+if(role=='admin')m.innerHTML+=`<section><h3>Ajouter un analyste</h3><input id="ue" type="email" placeholder="Email"><input id="up" type="password" placeholder="Mot de passe (8+)"><button onclick="send('user',{email:ue.value,password:up.value})">Créer</button></section>`}
+async function report(){const{incidents:I}=await api('data'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['ts,src,dst,type,severity,status\n'+I.map(i=>[i.ts,i.src,i.dst,i.type,i.severity,i.status].join()).join('\n')]));a.download='rapport.csv';a.click()}
+start()
+</script>
